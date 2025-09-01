@@ -1,0 +1,8 @@
+{
+    "appService.zipIgnorePattern": [
+        "node_modules{,/**}",
+        ".vscode{,/**}"
+    ],
+    "appService.defaultWebAppToDeploy": "/subscriptions/bb89bf63-dade-4b71-882b-ba157f0c8b9e/resourceGroups/SafetyNet/providers/Microsoft.Web/sites/NFTGenerator",
+    "appService.deploySubpath": "."
+}

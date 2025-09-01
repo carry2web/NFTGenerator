@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Generator</title>
+  <style>
+      body { font-family: Arial, sans-serif; margin: 2em; }
+      .container {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 40px;
+        margin-top: 2em;
+      }
+      form {
+        width: 340px;
+        padding: 2em;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        background: #fafafa;
+        box-sizing: border-box;
+      }
+      label { display: block; margin-top: 1em; }
+      input[type="text"], select, input[type="number"] {
+        width: 100%; padding: 0.5em; margin-top: 0.5em;
+        box-sizing: border-box;
+      }
+      input[type="color"] { margin-top: 0.5em; }
+      input[type="file"] { margin-top: 0.5em; }
+      button { margin-top: 1.5em; padding: 0.7em 1.5em; font-size: 1em; }
+      #canvas-container { text-align: center; }
+      canvas { border: 1px solid #888; cursor: move; background: #fff; max-width: 100%; height: auto; }
+    </style>
+</head>
+<body>
+  <h2>Generate Image with Text</h2>
+
+      <h2 style="text-align:center;">Generate Image with Text</h2>
+      <div class="container">
+        <form id="imgForm" enctype="multipart/form-data">
+          <label for="bgImage">Background Image (optional):</label>
+          <input type="file" id="bgImage" name="bgImage" accept="image/*">
+
+          <label for="text">Text to Superimpose:</label>
+    <input type="text" id="text" name="text" value="3.5 Deso Staked" required>
+
+          <label for="color">Text Color:</label>
+    <input type="color" id="color" name="color" value="#ffffff">
+
+
+          <label for="font">Font:</label>
+          <select id="font" name="font">
+            <option value="Arial">Arial</option>
+            <option value="Courier New">Courier New</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Verdana">Verdana</option>
+          </select>
+
+          <label>Style:</label>
+          <div style="display:flex; gap:1em; align-items:center; margin-top:0.5em;">
+            <label><input type="checkbox" id="bold" name="bold"> Bold</label>
+            <label><input type="checkbox" id="italic" name="italic"> Italic</label>
+          </div>
+
+          <label for="fontSize">Text Size (px):</label>
+    <input type="number" id="fontSize" name="fontSize" min="10" max="200" value="32">
+
+      <button type="button" id="saveBtn">Save & Download</button>
+        </form>
+        <div id="canvas-container">
+          <canvas id="previewCanvas" width="600" height="400"></canvas>
+        </div>
+      </div>
+      <p style="text-align:center; margin-top:2em; color:#888;">If no image is uploaded, a default background will be used.</p>
+      <script>
+        const canvas = document.getElementById('previewCanvas');
+        const ctx = canvas.getContext('2d');
+        let bgImg = new window.Image();
+        let dragging = false;
+        let offsetX, offsetY;
+        let textX = canvas.width / 2;
+        let textY = canvas.height / 2;
+    let text = document.getElementById('text').value;
+    let color = document.getElementById('color').value;
+    let font = document.getElementById('font').value;
+    let fontSize = parseInt(document.getElementById('fontSize').value) || 32;
+    let isBold = false;
+    let isItalic = false;
+
+        function draw() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+      let fontStyle = '';
+      if (isItalic) fontStyle += 'italic ';
+      if (isBold) fontStyle += 'bold ';
+      ctx.font = fontStyle + fontSize + 'px ' + font;
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, textX, textY);
+          // Draw red drag-box around text
+          const metrics = ctx.measureText(text);
+          const textWidth = metrics.width;
+          const textHeight = fontSize;
+          ctx.save();
+          ctx.strokeStyle = 'red';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(
+            textX - textWidth / 2 - 4,
+            textY - textHeight / 2 - 4,
+            textWidth + 8,
+            textHeight + 8
+          );
+          ctx.restore();
+        }
+
+        function setBg(src) {
+          bgImg.onload = function() {
+            canvas.width = bgImg.naturalWidth || bgImg.width;
+            canvas.height = bgImg.naturalHeight || bgImg.height;
+            textX = canvas.width / 2;
+            textY = canvas.height / 2;
+            draw();
+          };
+          bgImg.src = src;
+        }
+
+        // Load default background
+        setBg('default-bg.jpg');
+
+        document.getElementById('bgImage').addEventListener('change', function(e) {
+          const file = e.target.files[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+              setBg(evt.target.result);
+            };
+            reader.readAsDataURL(file);
+          } else {
+            setBg('default-bg.jpg');
+          }
+        });
+
+        document.getElementById('text').addEventListener('input', function(e) {
+          text = e.target.value;
+          draw();
+        });
+        document.getElementById('color').addEventListener('input', function(e) {
+          color = e.target.value;
+          draw();
+        });
+        document.getElementById('font').addEventListener('change', function(e) {
+          font = e.target.value;
+          draw();
+        });
+        document.getElementById('fontSize').addEventListener('input', function(e) {
+          fontSize = parseInt(e.target.value) || 48;
+          draw();
+        });
+        document.getElementById('bold').addEventListener('change', function(e) {
+          isBold = e.target.checked;
+          draw();
+        });
+        document.getElementById('italic').addEventListener('change', function(e) {
+          isItalic = e.target.checked;
+          draw();
+        });
+
+        // Drag and drop text
+        canvas.addEventListener('mousedown', function(e) {
+          ctx.font = fontSize + 'px ' + font;
+          const metrics = ctx.measureText(text);
+          const textWidth = metrics.width;
+          const textHeight = fontSize;
+          const mouseX = e.offsetX;
+          const mouseY = e.offsetY;
+          if (
+            mouseX > textX - textWidth / 2 &&
+            mouseX < textX + textWidth / 2 &&
+            mouseY > textY - textHeight / 2 &&
+            mouseY < textY + textHeight / 2
+          ) {
+            dragging = true;
+            offsetX = mouseX - textX;
+            offsetY = mouseY - textY;
+          }
+        });
+        canvas.addEventListener('mousemove', function(e) {
+          if (dragging) {
+            textX = e.offsetX - offsetX;
+            textY = e.offsetY - offsetY;
+            draw();
+          }
+        });
+        canvas.addEventListener('mouseup', function() {
+          dragging = false;
+        });
+        canvas.addEventListener('mouseleave', function() {
+          dragging = false;
+        });
+
+        // Save and download
+        document.getElementById('saveBtn').addEventListener('click', function() {
+          const formData = new FormData();
+          const bgFile = document.getElementById('bgImage').files[0];
+          if (bgFile) formData.append('bgImage', bgFile);
+          formData.append('text', text);
+          formData.append('color', color);
+          formData.append('font', font);
+    formData.append('fontSize', fontSize);
+    formData.append('bold', isBold);
+    formData.append('italic', isItalic);
+          formData.append('x', textX);
+          formData.append('y', textY);
+          formData.append('width', canvas.width);
+          formData.append('height', canvas.height);
+          fetch('/generate', {
+            method: 'POST',
+            body: formData
+          })
+          .then(response => response.blob())
+          .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'generated.png';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+          });
+        });
+      </script>
+</script>
+</body>
+</html>
